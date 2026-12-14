@@ -230,20 +230,31 @@ function escapeHTML(str) {
 }
 
 /* =========================================================
- *  ЭКСПОРТ / ИМПОРТ JSON
+ *  ЭКСПОРТ / ИМПОРТ JSON (Исправлено для iOS Safari)
  * ========================================================= */
 function exportJSON() {
   if (cards.length === 0) {
     alert('Нет карточек для сохранения.');
     return;
   }
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(cards, null, 2));
+
+  const jsonString = JSON.stringify(cards, null, 2);
+  
+  // Создаем Blob-объект (работает в iOS Safari)
+  const blob = new Blob([jsonString], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  
   const a = document.createElement('a');
-  a.setAttribute("href", dataStr);
-  a.setAttribute("download", `flashcards_${new Date().toISOString().slice(0, 10)}.json`);
+  a.href = url;
+  a.download = `flashcards_${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
-  a.remove();
+  
+  // Очистка памяти
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 100);
 }
 
 function importJSON(event) {
@@ -288,9 +299,19 @@ function importJSON(event) {
     } catch (err) {
       alert('Не удалось прочитать файл. Убедитесь, что это корректный JSON.');
     }
-    event.target.value = '';
+    event.target.value = ''; // Сброс input, чтобы можно было выбрать тот же файл повторно
   };
   reader.readAsText(file);
+}
+
+/* =========================================================
+ *  УТИЛИТЫ (Исправлено: старая версия ломала синтаксис)
+ * ========================================================= */
+function escapeHTML(str) {
+  // Безопасный и короткий способ экранирования для iOS
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
 }
 
 /* =========================================================
